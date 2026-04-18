@@ -68,6 +68,104 @@
   let playing = false;
   let canLaunch = true;
 
+  const bgmToggleEl = document.getElementById("bgm-toggle");
+  let bgmCtx = null;
+  let bgmMaster = null;
+  let bgmStarted = false;
+  let bgmIntervalId = null;
+  let bgmStep = 0;
+  let bgmNextTime = 0;
+  let bgmMuted = localStorage.getItem("pinballBgmMuted") === "1";
+  const BGM_STEP_SEC = 0.185;
+  const BGM_BASS = [36, 43, 38, 43, 33, 40, 36, 41];
+  const BGM_LEAD = [60, 64, 67, 72, 67, 64, 72, 76];
+
+  function updateBgmButton() {
+    if (!bgmToggleEl) return;
+    if (!bgmStarted) {
+      bgmToggleEl.textContent = "Music (click to start)";
+    } else {
+      bgmToggleEl.textContent = bgmMuted ? "Music: off" : "Music: on";
+    }
+  }
+
+  function playBgmPluck(at, midi, peakGain, duration, type) {
+    if (!bgmCtx || !bgmMaster) return;
+    const o = bgmCtx.createOscillator();
+    const g = bgmCtx.createGain();
+    const f = 440 * Math.pow(2, (midi - 69) / 12);
+    o.type = type;
+    o.frequency.setValueAtTime(f, at);
+    const eps = 0.0008;
+    g.gain.setValueAtTime(eps, at);
+    g.gain.exponentialRampToValueAtTime(Math.max(peakGain, eps * 2), at + 0.01);
+    g.gain.exponentialRampToValueAtTime(eps, at + duration);
+    o.connect(g);
+    g.connect(bgmMaster);
+    o.start(at);
+    o.stop(at + duration + 0.04);
+  }
+
+  function scheduleBgmNotes() {
+    if (!bgmCtx || bgmMuted) return;
+    const now = bgmCtx.currentTime;
+    while (bgmNextTime < now + 0.22) {
+      const i = bgmStep % 8;
+      playBgmPluck(bgmNextTime, BGM_BASS[i], 0.1, 0.15, "triangle");
+      playBgmPluck(bgmNextTime + 0.028, BGM_LEAD[i], 0.055, 0.1, "sine");
+      bgmStep++;
+      bgmNextTime += BGM_STEP_SEC;
+    }
+  }
+
+  function startBgmInterval() {
+    if (bgmIntervalId || !bgmCtx || bgmMuted) return;
+    bgmNextTime = bgmCtx.currentTime + 0.05;
+    bgmIntervalId = setInterval(scheduleBgmNotes, 35);
+    scheduleBgmNotes();
+  }
+
+  function stopBgmInterval() {
+    if (bgmIntervalId) {
+      clearInterval(bgmIntervalId);
+      bgmIntervalId = null;
+    }
+  }
+
+  async function startBgmIfPossible() {
+    if (bgmStarted) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      bgmCtx = new AC();
+      bgmMaster = bgmCtx.createGain();
+      bgmMaster.gain.value = bgmMuted ? 0 : 0.26;
+      bgmMaster.connect(bgmCtx.destination);
+      await bgmCtx.resume();
+      bgmStarted = true;
+      bgmStep = 0;
+      startBgmInterval();
+      updateBgmButton();
+    } catch (_) {
+      /* autoplay or unsupported */
+    }
+  }
+
+  function setBgmMuted(muted) {
+    bgmMuted = muted;
+    localStorage.setItem("pinballBgmMuted", muted ? "1" : "0");
+    if (bgmMaster) bgmMaster.gain.value = muted ? 0 : 0.26;
+    if (muted) stopBgmInterval();
+    else if (bgmStarted) startBgmInterval();
+    updateBgmButton();
+  }
+
+  function tryUserAudio() {
+    void startBgmIfPossible();
+  }
+
+  updateBgmButton();
+
   function clamp(v, a, b) {
     return Math.max(a, Math.min(b, v));
   }
@@ -345,6 +443,7 @@
     playing = true;
     canLaunch = false;
     statusEl.textContent = "Good luck!";
+    tryUserAudio();
     requestAnimationFrame(tick);
   }
 
@@ -358,6 +457,14 @@
 
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
+    if (k === "m") {
+      e.preventDefault();
+      if (!bgmStarted) void startBgmIfPossible();
+      else setBgmMuted(!bgmMuted);
+      return;
+    }
+    tryUserAudio();
+
     if (k === "z") keys.z = true;
     if (k === "x") keys.x = true;
 
@@ -373,6 +480,15 @@
     if (k === "z") keys.z = false;
     if (k === "x") keys.x = false;
   });
+
+  if (bgmToggleEl) {
+    bgmToggleEl.addEventListener("click", () => {
+      if (!bgmStarted) void startBgmIfPossible();
+      else setBgmMuted(!bgmMuted);
+    });
+  }
+
+  canvas.addEventListener("pointerdown", () => tryUserAudio(), { passive: true });
 
   function endRound() {
     if (score > high) {

@@ -26,16 +26,41 @@ h1 {
 
 .panel {
   display: flex;
+  flex-wrap: wrap;
   gap: 1.25rem;
   align-items: baseline;
   margin-bottom: 0.5rem;
   font-size: 0.9rem;
   color: #9fb4d8;
+  max-width: 520px;
+  justify-content: flex-start;
 }
 
 .panel strong {
   color: #ffd866;
   font-variant-numeric: tabular-nums;
+}
+
+.bgm-btn {
+  margin-left: auto;
+  padding: 0.35rem 0.65rem;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  color: #e8f0ff;
+  background: linear-gradient(180deg, #2a3d62 0%, #1a2744 100%);
+  border: 1px solid #4a6a9a;
+  border-radius: 6px;
+}
+
+.bgm-btn:hover {
+  border-color: #7ecbff;
+  color: #fff;
+}
+
+.bgm-btn:focus-visible {
+  outline: 2px solid #7ecbff;
+  outline-offset: 2px;
 }
 
 .hint {
