@@ -10,18 +10,40 @@ body {
   align-items: center;
   justify-content: center;
   font-family: "Segoe UI", system-ui, sans-serif;
-  background: radial-gradient(ellipse at 50% 20%, #1a2744 0%, #0a0e14 55%, #050608 100%);
-  color: #e8f0ff;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% 100%, rgba(80, 20, 40, 0.35) 0%, transparent 45%),
+    radial-gradient(ellipse 80% 50% at 20% 0%, rgba(30, 50, 90, 0.4) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 40% at 80% 30%, rgba(20, 40, 80, 0.35) 0%, transparent 45%),
+    #030208;
+  color: #c8d0e0;
 }
 
-h1 {
-  margin: 0 0 0.35rem;
-  font-weight: 700;
-  font-size: 1.35rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #7ecbff;
-  text-shadow: 0 0 18px rgba(100, 200, 255, 0.45);
+.sw-logo {
+  margin: 0 0 0.4rem;
+  text-align: center;
+  line-height: 1.08;
+}
+
+.sw-logo__main {
+  display: block;
+  font-weight: 800;
+  font-size: clamp(1rem, 3.5vw, 1.55rem);
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  color: #ffe81f;
+  text-shadow:
+    0 0 22px rgba(255, 232, 31, 0.45),
+    0 0 48px rgba(255, 200, 40, 0.2);
+}
+
+.sw-logo__sub {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.62em;
+  text-indent: 0.62em;
+  color: #9a8f5c;
 }
 
 .panel {
@@ -31,14 +53,15 @@ h1 {
   align-items: baseline;
   margin-bottom: 0.5rem;
   font-size: 0.9rem;
-  color: #9fb4d8;
+  color: #8a9aaf;
   max-width: 520px;
   justify-content: flex-start;
 }
 
 .panel strong {
-  color: #ffd866;
+  color: #ffb347;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 12px rgba(255, 140, 60, 0.25);
 }
 
 .bgm-btn {
@@ -47,25 +70,25 @@ h1 {
   font: inherit;
   font-size: 0.82rem;
   cursor: pointer;
-  color: #e8f0ff;
-  background: linear-gradient(180deg, #2a3d62 0%, #1a2744 100%);
-  border: 1px solid #4a6a9a;
+  color: #ffe81f;
+  background: linear-gradient(180deg, #2a2420 0%, #151210 100%);
+  border: 1px solid #5c5038;
   border-radius: 6px;
 }
 
 .bgm-btn:hover {
-  border-color: #7ecbff;
-  color: #fff;
+  border-color: #ffe81f;
+  color: #fff8d0;
 }
 
 .bgm-btn:focus-visible {
-  outline: 2px solid #7ecbff;
+  outline: 2px solid #ffe81f;
   outline-offset: 2px;
 }
 
 .hint {
   font-size: 0.78rem;
-  color: #6a7d9e;
+  color: #6a6578;
   max-width: 520px;
   text-align: center;
   line-height: 1.45;
@@ -76,18 +99,20 @@ kbd {
   display: inline-block;
   padding: 0.12rem 0.4rem;
   border-radius: 4px;
-  background: #1c2436;
-  border: 1px solid #334060;
+  background: #1a1814;
+  border: 1px solid #4a4335;
   font-size: 0.75rem;
   font-family: inherit;
+  color: #d4cbb0;
 }
 
 #game {
   border-radius: 12px;
   box-shadow:
-    0 0 0 3px #1e2a44,
-    0 18px 50px rgba(0, 0, 0, 0.65),
-    inset 0 0 80px rgba(40, 120, 255, 0.06);
-  background: #0c111c;
+    0 0 0 2px #ffe81f,
+    0 0 0 5px #1a1510,
+    0 20px 55px rgba(0, 0, 0, 0.75),
+    inset 0 0 100px rgba(255, 60, 40, 0.04);
+  background: #050308;
   touch-action: none;
 }

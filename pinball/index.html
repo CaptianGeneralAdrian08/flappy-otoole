@@ -3,18 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mini Pinball</title>
+    <title>Star Wars Pinball</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <h1>Mini Pinball</h1>
+    <h1 class="sw-logo">
+      <span class="sw-logo__main">STAR WARS</span>
+      <span class="sw-logo__sub">PINBALL</span>
+    </h1>
     <div class="panel">
       <span>Score: <strong id="score">0</strong></span>
       <span>High: <strong id="high">0</strong></span>
       <span id="status">Press Space to launch</span>
       <button type="button" id="bgm-toggle" class="bgm-btn" aria-label="Background music">Music…</button>
     </div>
-    <canvas id="game" width="420" height="640" aria-label="Pinball playfield"></canvas>
+    <canvas id="game" width="420" height="640" aria-label="Star Wars themed pinball playfield"></canvas>
     <p class="hint">
       <kbd>Z</kbd> left flipper · <kbd>X</kbd> right flipper · <kbd>Space</kbd> launch / restart ·
       <kbd>R</kbd> reset ball when idle · first click <strong>Music</strong> enables BGM, then toggles mute ·

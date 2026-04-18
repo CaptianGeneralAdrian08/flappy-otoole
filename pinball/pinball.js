@@ -7,6 +7,18 @@
   const highEl = document.getElementById("high");
   const statusEl = document.getElementById("status");
 
+  const ballImg = new Image();
+  let ballImgOk = false;
+  ballImg.onload = () => {
+    ballImgOk = true;
+    draw();
+  };
+  ballImg.onerror = () => {
+    ballImgOk = false;
+    draw();
+  };
+  ballImg.src = new URL("assets/ball.png", document.baseURI).href;
+
   const W = canvas.width;
   const H = canvas.height;
 
@@ -59,6 +71,26 @@
   const DRAIN_Y = H - 8;
   const DRAIN_X0 = 178;
   const DRAIN_X1 = W - 178;
+
+  /** Fixed starfield (seeded PRNG for stable layout). */
+  const stars = (() => {
+    const out = [];
+    let s = 90210;
+    function rnd() {
+      s = (s * 48271) % 2147483647;
+      return s / 2147483647;
+    }
+    for (let i = 0; i < 135; i++) {
+      out.push({
+        x: rnd() * W,
+        y: rnd() * H,
+        r: 0.25 + rnd() * 1.15,
+        a: 0.14 + rnd() * 0.42,
+        tw: rnd() * Math.PI * 2,
+      });
+    }
+    return out;
+  })();
 
   let score = 0;
   let high = Number(localStorage.getItem("miniPinballHigh") || 0);
@@ -327,7 +359,7 @@
       playing = false;
       canLaunch = true;
       endRound();
-      statusEl.textContent = "Ball drained — Space to play again";
+      statusEl.textContent = "Lost to the void — Space to play again";
       draw();
       return;
     }
@@ -337,50 +369,99 @@
   }
 
   function drawTable() {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, "#0f1830");
-    g.addColorStop(1, "#060a12");
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "#08040f");
+    g.addColorStop(0.45, "#100818");
+    g.addColorStop(1, "#020105");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = "#2a3f6a";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(14, 44, W - 28, H - 58);
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    const ng = ctx.createRadialGradient(W * 0.25, H * 0.35, 0, W * 0.35, H * 0.4, 220);
+    ng.addColorStop(0, "rgba(120, 60, 140, 0.5)");
+    ng.addColorStop(1, "transparent");
+    ctx.fillStyle = ng;
+    ctx.fillRect(0, 0, W, H);
+    const ng2 = ctx.createRadialGradient(W * 0.85, H * 0.2, 0, W * 0.75, H * 0.25, 180);
+    ng2.addColorStop(0, "rgba(40, 80, 160, 0.45)");
+    ng2.addColorStop(1, "transparent");
+    ctx.fillStyle = ng2;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
 
-    ctx.strokeStyle = "rgba(120, 180, 255, 0.25)";
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 5; i++) {
+    const t = performance.now() * 0.0015;
+    for (const st of stars) {
+      const tw = 0.65 + 0.35 * Math.sin(t * 1.2 + st.tw);
+      ctx.fillStyle = `rgba(255, 250, 235, ${st.a * tw})`;
       ctx.beginPath();
-      ctx.arc(W * 0.5, -40 + i * 18, 220 + i * 12, 0.15, Math.PI - 0.15);
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = "rgba(255, 232, 31, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(14, 44, W - 28, H - 58);
+    ctx.strokeStyle = "rgba(180, 40, 40, 0.35)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(16, 46, W - 32, H - 62);
+
+    ctx.strokeStyle = "rgba(100, 180, 255, 0.12)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 7; i++) {
+      const y = 60 + i * 88;
+      ctx.beginPath();
+      ctx.moveTo(-20, y);
+      ctx.lineTo(W + 20, y + 40 + i * 6);
       ctx.stroke();
     }
   }
 
   function drawWalls() {
-    ctx.strokeStyle = "#4b6cb0";
-    ctx.lineWidth = 4;
     ctx.lineCap = "round";
     for (const w of walls) {
       ctx.beginPath();
       ctx.moveTo(w[0], w[1]);
       ctx.lineTo(w[2], w[3]);
+      ctx.strokeStyle = "#1a1c22";
+      ctx.lineWidth = 8;
       ctx.stroke();
+      ctx.strokeStyle = "#3d4450";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = "rgba(0, 200, 255, 0.2)";
+      ctx.strokeStyle = "#6b7384";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
     }
   }
 
   function drawBumpers() {
     for (const b of bumpers) {
-      const r = b.r + b.glow * 4;
-      const rg = ctx.createRadialGradient(b.cx - 6, b.cy - 6, 2, b.cx, b.cy, r);
-      rg.addColorStop(0, "#fff4c8");
-      rg.addColorStop(0.45, "#ffd24a");
-      rg.addColorStop(1, "#b87300");
+      const r = b.r + b.glow * 5;
+      const pulse = 0.55 + b.glow * 0.45;
+      const rg = ctx.createRadialGradient(b.cx - r * 0.35, b.cy - r * 0.35, 1, b.cx, b.cy, r);
+      rg.addColorStop(0, `rgba(180, 255, 200, ${0.25 + pulse * 0.35})`);
+      rg.addColorStop(0.35, "#3d454e");
+      rg.addColorStop(0.75, "#252a32");
+      rg.addColorStop(1, "#12151a");
       ctx.fillStyle = rg;
       ctx.beginPath();
       ctx.arc(b.cx, b.cy, r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+
+      ctx.strokeStyle = "rgba(255, 232, 31, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(b.cx, b.cy, r * 0.72, 0.2, Math.PI * 0.85);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(74, 222, 128, ${0.2 + b.glow * 0.55})`;
       ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(b.cx, b.cy, r, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
@@ -388,37 +469,80 @@
   function drawFlippers() {
     for (const f of flippers) {
       const { x1, y1, x2, y2 } = flipperSegment(f);
-      ctx.strokeStyle = "#e8eefc";
+      const blue = f.left;
+      const core = blue ? "#38bdf8" : "#4ade80";
+      const glow = blue ? "rgba(56, 189, 248, 0.85)" : "rgba(74, 222, 128, 0.85)";
+      const edge = blue ? "#bae6fd" : "#bbf7d0";
+
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = glow;
+      ctx.strokeStyle = core;
       ctx.lineWidth = 10;
       ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
-      ctx.strokeStyle = "#7ecbff";
+      ctx.shadowBlur = 0;
+
+      ctx.strokeStyle = edge;
       ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.lineWidth = 1.25;
       ctx.stroke();
     }
   }
 
-  function drawBall() {
-    if (!ball.alive && !playing) return;
-    const rg = ctx.createRadialGradient(ball.x - 3, ball.y - 3, 1, ball.x, ball.y, BALL_R + 3);
-    rg.addColorStop(0, "#ffffff");
-    rg.addColorStop(0.35, "#c8e6ff");
-    rg.addColorStop(1, "#3a6ea8");
+  function drawBallFallbackVector() {
+    const rg = ctx.createRadialGradient(ball.x - 2.5, ball.y - 3.5, 0.5, ball.x + 1.5, ball.y + 2, BALL_R + 4);
+    rg.addColorStop(0, "#c04050");
+    rg.addColorStop(0.5, "#7a1520");
+    rg.addColorStop(1, "#2a080c");
     ctx.fillStyle = rg;
     ctx.beginPath();
     ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
     ctx.fill();
   }
 
+  function drawBall() {
+    if (!ball.alive && !playing) return;
+    const r = BALL_R;
+
+    if (ballImgOk && ballImg.naturalWidth > 0) {
+      const iw = ballImg.naturalWidth;
+      const ih = ballImg.naturalHeight;
+      const d = r * 2;
+      const scale = Math.max(d / iw, d / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, r, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(ballImg, ball.x - dw * 0.5, ball.y - dh * 0.5, dw, dh);
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, r, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255, 232, 31, 0.45)";
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    } else {
+      drawBallFallbackVector();
+    }
+  }
+
   function drawDrain() {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
     ctx.fillRect(DRAIN_X0, DRAIN_Y - 6, DRAIN_X1 - DRAIN_X0, 14);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-    for (let x = DRAIN_X0 + 6; x < DRAIN_X1; x += 14) {
-      ctx.fillRect(x, DRAIN_Y - 2, 6, 4);
+    ctx.fillStyle = "rgba(255, 60, 40, 0.12)";
+    ctx.fillRect(DRAIN_X0, DRAIN_Y - 5, DRAIN_X1 - DRAIN_X0, 3);
+    ctx.fillStyle = "rgba(255, 232, 31, 0.1)";
+    for (let x = DRAIN_X0 + 5; x < DRAIN_X1; x += 12) {
+      ctx.fillRect(x, DRAIN_Y - 2, 5, 3);
     }
   }
 
@@ -442,7 +566,7 @@
     ball.alive = true;
     playing = true;
     canLaunch = false;
-    statusEl.textContent = "Good luck!";
+    statusEl.textContent = "Good luck, pilot!";
     tryUserAudio();
     requestAnimationFrame(tick);
   }
